@@ -1,0 +1,15 @@
+# Simulation Bot V4 — Marble World
+Prototipo de desarrollo: PyBullet calcula cuerpos rígidos en 3D; Blender Cycles CPU renderiza sus posiciones y rotaciones. Materiales PBR procedurales y luz HDRI opcional de Poly Haven. Sin claves de IA. Envía pruebas y video final por Telegram; no publica en Facebook.
+
+## Instalar
+Descomprimir y subir el contenido a la raíz de un repositorio nuevo, conservando `.github/workflows/render.yml`. En Actions, elegir Blender simulation test V4 y Run workflow (seed 42, duration 12). El push también activa una prueba. Requiere los dos secretos de Telegram descritos abajo. Revisar artifacts physics-preview, blender-still y simulation-video. El preview es 2D, el still y MP4 final son Blender. GitHub Actions se usa para pruebas de desarrollo, no producción comercial continua.
+
+## Dependencias / licencias
+PyBullet 3.2.7: https://github.com/bulletphysics/bullet3 (zlib, revisar avisos de componentes). Blender: https://www.blender.org/ (GPL). Pillow, FFmpeg: sus respectivas licencias. Poly Haven: https://polyhaven.com/license (CC0 para recursos); https://github.com/Poly-Haven/Public-API/blob/master/ToS.md (API). Powered by Poly Haven; descarga opcional de studio_small_03 a 1K, con fallback procedural y registro de procedencia. No se incluye código ni recursos descargados de terceros en este ZIP. BlenderProc y ambientCG no son dependencias: se evita duplicar herramientas y descargas; materiales procedurales nativos en su lugar.
+
+## Validación
+`python -m pip install -r requirements.txt`; `python -m unittest -v test_race`; `python race.py`; `python assets.py`; `python overlay.py --mode preview`; `STILL_ONLY=1 blender -b --python-exit-code 1 --python scene.py`.
+La simulación rechaza carreras incompletas; si no encuentra ninguna válida, falla explícitamente. No cambia silenciosamente a la física anterior. legacy_race.py conserva la V2 y sus constantes de calidad, no se usa su motor en V4. La salida de llegada se anima al podio, no es física pura. La V4 requiere validación real de Bullet y Blender en CI: no estaban disponibles en el entorno de creación. Resolución 540x960, 24 fps, 10–20 s. Sin audio ni publicación automática. No garantiza monetización.
+
+## Telegram
+Crea un bot con @BotFather y /newbot, abre el chat del bot y pulsa Iniciar. Configura Settings → Secrets and variables → Actions → New repository secret: `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID` (ID numérico del chat privado o grupo; también @usuario de canal si es administrador). Puedes identificar tu ID con un bot de identificación o con getUpdates de la API oficial tras enviar /start al bot nuevo. No compartas el token ni lo pongas en archivos. Se envían por separado preview.mp4, still.png y simulation.mp4, con enlace a la ejecución. Los artifacts se conservan aunque falle Telegram. Si falta un secreto o falla un envío, la ejecución marca error después del render. Los videos mayores de 49 MB se comprimen en una copia; el original no se modifica. Un fallo de red ambiguo no se reintenta automáticamente para evitar duplicados; los límites 429 sí se reintentan. No se incluye publicación automática ni aprobación interactiva.
