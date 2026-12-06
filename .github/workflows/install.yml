@@ -17,6 +17,7 @@ jobs:
       - name: Extract Simulation Bot
         run: |
           unzip -o simulation-bot-v4-telegram.zip -d extracted
+          rm -rf extracted/.github
           cp -a extracted/. .
           rm -rf extracted
 
@@ -25,5 +26,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add .
-          git commit -m "Install Simulation Bot V4" || exit 0
-          git push
+          if git diff --cached --quiet; then
+            echo "Already installed"
+          else
+            git commit -m "Install Simulation Bot V4"
+            git push
+          fi
