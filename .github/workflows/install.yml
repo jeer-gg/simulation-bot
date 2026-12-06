@@ -1,0 +1,29 @@
+name: Install Simulation Bot
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download repository
+        uses: actions/checkout@v4
+
+      - name: Extract Simulation Bot
+        run: |
+          unzip -o simulation-bot-v4-telegram.zip -d extracted
+          cp -a extracted/. .
+          rm -rf extracted
+
+      - name: Save installed files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -m "Install Simulation Bot V4" || exit 0
+          git push
