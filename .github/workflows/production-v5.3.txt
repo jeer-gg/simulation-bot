@@ -1,0 +1,41 @@
+name: Simulation Bot V5.3 - Produccion
+on:
+  schedule:
+    - cron: '0 11,17,23 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: simulation-production-v53
+  cancel-in-progress: false
+jobs:
+  produce:
+    if: ${{ vars.SIM_PRODUCTION_ENABLED == 'true' && github.event.repository.private }}
+    runs-on: [self-hosted, linux, simulation-production]
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: Load V5.3
+        run: unzip -o simulation-v5.3.zip
+      - name: Verify host and create isolated environment
+        run: |
+          command -v blender
+          command -v ffmpeg
+          command -v ffprobe
+          command -v python3.11
+          python3.11 -m venv .venv
+          .venv/bin/python -m pip install --only-binary=:all: -r requirements.txt
+          .venv/bin/python -m unittest -v test_narration test_reels test_learning test_race
+      - name: Generate, validate, deliver and publish one reel
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          META_PAGE_ID: ${{ secrets.META_PAGE_ID }}
+          META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
+          META_GRAPH_VERSION: ${{ vars.META_GRAPH_VERSION }}
+          GEMINI_TTS_MODELS: ${{ vars.GEMINI_TTS_MODELS }}
+          GEMINI_TTS_VOICE: ${{ vars.GEMINI_TTS_VOICE }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3-flash-preview' }}
+        run: .venv/bin/python production.py
