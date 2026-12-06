@@ -10,7 +10,7 @@ def xy(x,z): return (W/2+x*H/13.8,H/2-(z-4.5)*H/13.8)
 def hud(data,f):
     im=Image.new('RGBA',(W,H)); d=ImageDraw.Draw(im)
     d.rounded_rectangle((16,14,524,108),18,fill=(12,22,37,245),outline=(66,100,125,255),width=2)
-    centered(d,270,36,'MARBLE WORLD',15,'#83e3df'); centered(d,270,70,'¿QUÉ PAÍS GANARÁ?',29)
+    centered(d,270,36,'MARBLE WORLD',15,'#83e3df'); centered(d,270,70,data.get('creative',{}).get('hook','¿QUÉ PAÍS GANARÁ?')[:45],17)
     d.rounded_rectangle((25,115,515,146),12,fill=(12,22,37,230)); d.rounded_rectangle((31,121,31+478*min(1,(f+1)/len(data['frames'])),140),8,fill='#32cbbd')
     cross={int(k):v for k,v in data['crossings'].items()}; finished=[i for i in data['order'] if cross[i]<=f]
     for i,(x,z) in enumerate(data['frames'][f]):
@@ -25,7 +25,7 @@ def hud(data,f):
 
 def preview(data,f):
     im=Image.new('RGBA',(W,H),'#091421'); d=ImageDraw.Draw(im)
-    l,t=xy(-3.5,9.7); r,b=xy(3.5,-.8); d.rounded_rectangle((l,t,r,b),16,fill='#173448',outline='#3e8190',width=6)
+    l,t=xy(-3.5,9.7); r,b=xy(3.5,-1.65); d.rounded_rectangle((l,t,r,b),16,fill='#173448',outline='#3e8190',width=6)
     for x,z,pr in data['pegs']:
         a,b=xy(x,z); q=pr*H/13.8; d.ellipse((a-q+2,b-q+4,a+q+2,b+q+4),fill='#102130'); d.ellipse((a-q,b-q,a+q,b+q),fill='#dba75a',outline='#ffda94',width=2)
     for i in range(14):
