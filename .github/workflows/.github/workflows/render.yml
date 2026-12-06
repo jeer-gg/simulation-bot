@@ -1,0 +1,119 @@
+name: Blender simulation test V4
+
+on:
+  push:
+    paths:
+      - '*.py'
+      - 'requirements.txt'
+      - '.github/workflows/render.yml'
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: Semilla
+        default: '42'
+      duration:
+        description: Duracion de prueba
+        default: '12'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: simulation-test-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install rendering dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender ffmpeg python3-pil fonts-dejavu-core
+          blender --version
+          python -m pip install --only-binary=:all: -r requirements.txt
+
+      - name: Download optional CC0 studio lighting
+        run: python assets.py
+
+      - name: Validate simulation
+        env:
+          SEED: ${{ inputs.seed || '42' }}
+          DURATION: ${{ inputs.duration || '12' }}
+        run: |
+          python -m unittest -v test_race
+          python race.py --seed "$SEED" --duration "$DURATION"
+          python overlay.py --mode preview
+
+      - name: Save preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: physics-preview
+          path: |
+            preview.mp4
+            race.json
+
+      - name: Send preview to Telegram
+        id: telegram_preview
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python telegram_delivery.py preview.mp4 --caption "Prueba 2D - Marble World"
+
+      - name: Render one frame for inspection
+        run: STILL_ONLY=1 blender -b -t 2 --python-exit-code 1 --python scene.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blender-still
+          path: still.png
+
+      - name: Send still to Telegram
+        id: telegram_still
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python telegram_delivery.py still.png --caption "Prueba grafica 3D - Marble World"
+
+      - name: Render Blender and compose HUD
+        run: |
+          blender -b -t 2 --python-exit-code 1 --python scene.py
+          python overlay.py --mode overlay
+          ffmpeg -hide_banner -y -framerate 24 -i frames/frame_%04d.png -framerate 24 -i hud/frame_%04d.png -filter_complex '[0:v][1:v]overlay=0:0:shortest=1' -c:v libx264 -crf 18 -pix_fmt yuv420p -movflags +faststart simulation.mp4
+          python verify.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: simulation-video
+          path: simulation.mp4
+          retention-days: 7
+
+      - name: Send final video to Telegram
+        id: telegram_final
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python telegram_delivery.py simulation.mp4 --caption "Video final 3D - Marble World"
+
+      - name: Check delivery status
+        if: ${{ steps.telegram_preview.outcome == 'failure' || steps.telegram_still.outcome == 'failure' || steps.telegram_final.outcome == 'failure' }}
+        run: exit 1
+
+      - name: Notify failure on Telegram
+        if: ${{ failure() }}
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python telegram_delivery.py --caption "Simulation Bot: error de generacion o envio. Revisa Actions."
